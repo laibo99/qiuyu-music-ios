@@ -36,7 +36,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A20000010000000000000013 /* icomoon.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = icomoon.ttf; sourceTree = "<group>"; };
+		A20000010000000000000013 /* icomoon.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Resources/icomoon.ttf; sourceTree = "<group>"; };
 		00E356EE1AD99517003FC87E /* QiuyuMusicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = QiuyuMusicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		00E356F11AD99517003FC87E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		00E356F21AD99517003FC87E /* QiuyuMusicTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QiuyuMusicTests.m; sourceTree = "<group>"; };
@@ -64,7 +64,7 @@
 		A20000010000000000000008 /* QYLyricModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QYLyricModule.m; sourceTree = "<group>"; };
 		A20000010000000000000009 /* QYCacheModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QYCacheModule.h; sourceTree = "<group>"; };
 		A20000010000000000000010 /* QYCacheModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QYCacheModule.m; sourceTree = "<group>"; };
-		A20000010000000000000011 /* user-api-preload.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "user-api-preload.js"; sourceTree = "<group>"; };
+		A20000010000000000000011 /* user-api-preload.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "Resources/user-api-preload.js"; sourceTree = "<group>"; };
 		A20000010000000000000012 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
