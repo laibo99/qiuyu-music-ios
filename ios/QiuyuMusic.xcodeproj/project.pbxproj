@@ -54,16 +54,16 @@
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = QiuyuMusic/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		89C6BE57DB24E9ADA2F236DE /* Pods-QiuyuMusic-QiuyuMusicTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-QiuyuMusic-QiuyuMusicTests.release.xcconfig"; path = "Target Support Files/Pods-QiuyuMusic-QiuyuMusicTests/Pods-QiuyuMusic-QiuyuMusicTests.release.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		A20000010000000000000001 /* QYUserApiModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QYUserApiModule.h; sourceTree = "<group>"; };
-		A20000010000000000000002 /* QYUserApiModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QYUserApiModule.m; sourceTree = "<group>"; };
-		A20000010000000000000003 /* QYCryptoModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QYCryptoModule.h; sourceTree = "<group>"; };
-		A20000010000000000000004 /* QYCryptoModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QYCryptoModule.m; sourceTree = "<group>"; };
-		A20000010000000000000005 /* QYUtilsModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QYUtilsModule.h; sourceTree = "<group>"; };
-		A20000010000000000000006 /* QYUtilsModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QYUtilsModule.m; sourceTree = "<group>"; };
-		A20000010000000000000007 /* QYLyricModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QYLyricModule.h; sourceTree = "<group>"; };
-		A20000010000000000000008 /* QYLyricModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QYLyricModule.m; sourceTree = "<group>"; };
-		A20000010000000000000009 /* QYCacheModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QYCacheModule.h; sourceTree = "<group>"; };
-		A20000010000000000000010 /* QYCacheModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QYCacheModule.m; sourceTree = "<group>"; };
+		A20000010000000000000001 /* QYUserApiModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "QiuyuMusic/NativeModules/QYUserApiModule.h"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000002 /* QYUserApiModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "QiuyuMusic/NativeModules/QYUserApiModule.m"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000003 /* QYCryptoModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "QiuyuMusic/NativeModules/QYCryptoModule.h"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000004 /* QYCryptoModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "QiuyuMusic/NativeModules/QYCryptoModule.m"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000005 /* QYUtilsModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "QiuyuMusic/NativeModules/QYUtilsModule.h"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000006 /* QYUtilsModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "QiuyuMusic/NativeModules/QYUtilsModule.m"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000007 /* QYLyricModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "QiuyuMusic/NativeModules/QYLyricModule.h"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000008 /* QYLyricModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "QiuyuMusic/NativeModules/QYLyricModule.m"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000009 /* QYCacheModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "QiuyuMusic/NativeModules/QYCacheModule.h"; sourceTree = SOURCE_ROOT; };
+		A20000010000000000000010 /* QYCacheModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "QiuyuMusic/NativeModules/QYCacheModule.m"; sourceTree = SOURCE_ROOT; };
 		A20000010000000000000011 /* user-api-preload.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "QiuyuMusic/Resources/user-api-preload.js"; sourceTree = SOURCE_ROOT; };
 		A20000010000000000000012 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
