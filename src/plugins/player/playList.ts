@@ -1,4 +1,4 @@
-import { Platform } from 'react-native'
+import { NativeModules, Platform } from 'react-native'
 import TrackPlayer, { State } from 'react-native-track-player'
 import BackgroundTimer from 'react-native-background-timer'
 import { defaultUrl } from '@/config'
@@ -232,8 +232,14 @@ const updateMetaInfo = async(mInfo: LX.Player.MusicInfo) => {
     lyric: getCurrentFullLyric(mInfo.id),
   }
   if (Platform.OS === 'ios') {
-    // iOS 的 RNTrackPlayer.updateNowPlayingMetadata 只接收 1 个参数（Android 是 2 个）
-    await (TrackPlayer.updateNowPlayingMetadata as any)(metadata)
+    // iOS 原生签名 updateNowPlayingMetadata:resolver:rejecter: 只接受 1 个参数；
+    // react-native-track-player 的 JS 包装器 updateNowPlayingMetadata(t,n) 会无条件把
+    // 第二个参数 n(undefined) 也传给原生，导致 RCTModuleMethod 参数越界崩溃。
+    // 因此 iOS 直接调用原生模块，绕过 JS 包装器。
+    const nativeTrackPlayer = NativeModules.TrackPlayerModule
+    if (nativeTrackPlayer?.updateNowPlayingMetadata) {
+      await nativeTrackPlayer.updateNowPlayingMetadata(metadata)
+    }
   } else {
     await (TrackPlayer.updateNowPlayingMetadata as any)(metadata, state.isPlaying)
   }
