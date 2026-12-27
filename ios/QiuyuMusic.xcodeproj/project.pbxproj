@@ -489,7 +489,7 @@
 					"-lc++",
 					"$(inherited)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "WDU22K49VY.nsk-887.v-team.cn.tests";
+				PRODUCT_BUNDLE_IDENTIFIER = "nsk-887.v-team.cn.tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/QiuyuMusic.app/QiuyuMusic";
 			};
@@ -513,7 +513,7 @@
 					"-lc++",
 					"$(inherited)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "WDU22K49VY.nsk-887.v-team.cn.tests";
+				PRODUCT_BUNDLE_IDENTIFIER = "nsk-887.v-team.cn.tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/QiuyuMusic.app/QiuyuMusic";
 			};
@@ -538,7 +538,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "WDU22K49VY.nsk-887.v-team.cn";
+				PRODUCT_BUNDLE_IDENTIFIER = "nsk-887.v-team.cn";
 				PRODUCT_NAME = QiuyuMusic;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -564,7 +564,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "WDU22K49VY.nsk-887.v-team.cn";
+				PRODUCT_BUNDLE_IDENTIFIER = "nsk-887.v-team.cn";
 				PRODUCT_NAME = QiuyuMusic;
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";

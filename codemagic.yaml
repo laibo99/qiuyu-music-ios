@@ -69,7 +69,7 @@ workflows:
       vars:
         NO_FLIPPER: "1"
         CI: "true"
-        BUNDLE_ID: "WDU22K49VY.nsk-887.v-team.cn"
+        BUNDLE_ID: "nsk-887.v-team.cn"
         APP_NAME: "QiuyuMusic"
       node: 18
       xcode: latest
