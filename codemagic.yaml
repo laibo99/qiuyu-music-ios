@@ -1,0 +1,144 @@
+# 秋雨音乐 iOS 云构建配置（Codemagic）
+# 用法：将本项目推送到 Git 仓库 -> 在 https://codemagic.io 用该仓库新建 App -> 选择对应 workflow
+#
+# 两个工作流：
+#   ios-simulator : 无需 Apple 开发者账号，编译 simulator .app 验证工程完整性
+#   ios-release   : 需要 Apple Developer 证书 + 描述文件，产出可安装真机的 IPA
+
+definitions:
+  scripts:
+    - install_deps: &install_deps |
+        set -e
+        cd "$CM_BUILD_DIR"
+        export NO_FLIPPER=1
+        npm install --legacy-peer-deps --no-audit --no-fund
+    - install_pods: &install_pods |
+        set -e
+        cd "$CM_BUILD_DIR/ios"
+        export NO_FLIPPER=1
+        pod install --repo-update
+
+workflows:
+  ios-simulator:
+    name: 秋雨音乐 iOS · 模拟器编译验证（免费，无需证书）
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      vars:
+        NO_FLIPPER: "1"
+        CI: "true"
+      node: 18
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: 安装 Node 依赖
+        script: *install_deps
+      - name: 安装 CocoaPods
+        script: *install_pods
+      - name: 编译 iOS Simulator 版本
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR/ios"
+          xcodebuild -workspace QiuyuMusic.xcworkspace \
+            -scheme QiuyuMusic \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -derivedDataPath "$CM_BUILD_DIR/build/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          mkdir -p "$CM_BUILD_DIR/build/output"
+          cd "$CM_BUILD_DIR/build/DerivedData/Build/Products/Debug-iphonesimulator"
+          zip -rq "$CM_BUILD_DIR/build/output/QiuyuMusic-simulator.zip" QiuyuMusic.app
+    artifacts:
+      - build/output/*.zip
+
+  ios-release:
+    name: 秋雨音乐 iOS · 真机签名 IPA
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      # 在 Codemagic → Environment variables → Variable groups 中创建 ios-signing 组，
+      # 放入以下加密变量（均勾选 "Secure"）：
+      #   IOS_CERTIFICATE            = .p12 证书文件的 base64 内容
+      #   IOS_CERTIFICATE_PASSWORD   = .p12 密码
+      #   IOS_PROVISIONING_PROFILE   = .mobileprovision 文件的 base64 内容
+      #   APPLE_TEAM_ID              = Apple Developer Team ID（10 位）
+      groups:
+        - ios-signing
+      vars:
+        NO_FLIPPER: "1"
+        CI: "true"
+        BUNDLE_ID: "com.qiuyu.music.ios"
+        APP_NAME: "QiuyuMusic"
+      node: 18
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: 安装 Node 依赖
+        script: *install_deps
+      - name: 安装 CocoaPods
+        script: *install_pods
+      - name: 导入签名证书与描述文件
+        script: |
+          set -e
+          KEYCHAIN="$CM_BUILD_DIR/ios-signing.keychain-db"
+          KEYCHAIN_PWD="qiuyu-ci-$(date +%s)"
+          security create-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+          echo "$IOS_CERTIFICATE" | base64 --decode > "$CM_BUILD_DIR/certificate.p12"
+          security import "$CM_BUILD_DIR/certificate.p12" -k "$KEYCHAIN" \
+            -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -A
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PWD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$IOS_PROVISIONING_PROFILE" | base64 --decode > "$CM_BUILD_DIR/profile.mobileprovision"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" /dev/stdin <<< \
+            $(security cms -D -i "$CM_BUILD_DIR/profile.mobileprovision"))
+          cp "$CM_BUILD_DIR/profile.mobileprovision" \
+            "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "PROFILE_UUID=$PROFILE_UUID" >> "$CM_ENV"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+      - name: 生成 ExportOptions.plist
+        script: |
+          set -e
+          PROFILE_UUID=$(grep PROFILE_UUID "$CM_ENV" | cut -d= -f2)
+          cat > "$CM_BUILD_DIR/ios/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>ad-hoc</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>$BUNDLE_ID</key><string>$PROFILE_UUID</string></dict>
+            <key>stripSwiftSymbols</key><true/>
+            <key>compileBitcode</key><false/>
+          </dict></plist>
+          EOF
+      - name: 归档并导出 IPA
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR/ios"
+          mkdir -p "$CM_BUILD_DIR/build/output"
+          PROFILE_UUID=$(grep PROFILE_UUID "$CM_ENV" | cut -d= -f2)
+          xcodebuild -workspace QiuyuMusic.xcworkspace \
+            -scheme QiuyuMusic \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$CM_BUILD_DIR/build/QiuyuMusic.xcarchive" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE="$PROFILE_UUID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            archive
+          xcodebuild -exportArchive \
+            -archivePath "$CM_BUILD_DIR/build/QiuyuMusic.xcarchive" \
+            -exportOptionsPlist "$CM_BUILD_DIR/ios/ExportOptions.plist" \
+            -exportPath "$CM_BUILD_DIR/build/output"
+          ls -lh "$CM_BUILD_DIR/build/output"
+    artifacts:
+      - build/output/*.ipa
