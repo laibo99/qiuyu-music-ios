@@ -194,25 +194,30 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
       [weakSelf emitAction:@"log" data:str];
     };
 
+    [ctx evaluateScript:@"if(!globalThis.performance) globalThis.performance={now:function(){return Date.now();}}; "];
     NSString *preloadPath = [[NSBundle mainBundle] pathForResource:@"user-api-preload" ofType:@"js"];
     NSString *preload = preloadPath ? [NSString stringWithContentsOfFile:preloadPath encoding:NSUTF8StringEncoding error:nil] : nil;
-    if (!preload) { [self emitAction:@"init" data:@"{\"status\":false,\"errorMessage\":\"Missing preload script\"}"]; return; }
-    [ctx evaluateScript:preload];
-    JSValue *setup = ctx[@"lx_setup"];
-    if (!setup) { [self emitAction:@"init" data:@"{\"status\":false,\"errorMessage\":\"Missing lx_setup\"}"]; return; }
-    [setup callWithArguments:@[
-      self.secretKey,
-      info[@"id"] ?: @"",
-      info[@"name"] ?: @"",
-      info[@"description"] ?: @"",
-      info[@"version"] ?: @"",
-      info[@"author"] ?: @"",
-      info[@"homepage"] ?: @"",
-      info[@"script"] ?: @"",
-    ]];
-    [ctx evaluateScript:info[@"script"] ?: @""];
-    if (ctx.exception) {
-      [weakSelf emitAction:@"init" data:@"{\"info\":null,\"status\":false,\"errorMessage\":\"Script execution failed\"}"];
+    @try {
+      if (!preload) { [self emitAction:@"init" data:@"{\"status\":false,\"errorMessage\":\"Missing preload script\"}"]; return; }
+      [ctx evaluateScript:preload];
+      JSValue *setup = ctx[@"lx_setup"];
+      if (!setup) { [self emitAction:@"init" data:@"{\"status\":false,\"errorMessage\":\"Missing lx_setup\"}"]; return; }
+      [setup callWithArguments:@[
+        self.secretKey,
+        info[@"id"] ?: @"",
+        info[@"name"] ?: @"",
+        info[@"description"] ?: @"",
+        info[@"version"] ?: @"",
+        info[@"author"] ?: @"",
+        info[@"homepage"] ?: @"",
+        info[@"script"] ?: @"",
+      ]];
+      [ctx evaluateScript:info[@"script"] ?: @""];
+      if (ctx.exception) {
+        [weakSelf emitAction:@"init" data:@"{\"info\":null,\"status\":false,\"errorMessage\":\"Script execution failed\"}"];
+      }
+    } @catch (NSException *e) {
+      [weakSelf emitAction:@"init" data:[NSString stringWithFormat:@"{\"info\":null,\"status\":false,\"errorMessage\":\"JSCore exception: %@\"}", qySafeStr(e.reason)]];
     }
   });
 }
