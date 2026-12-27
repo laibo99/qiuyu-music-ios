@@ -1,6 +1,5 @@
-#import <RCTAppDelegate.h>
-#import <UIKit/UIKit.h>
+#import <ReactNativeNavigation/RNNAppDelegate.h>
 
-@interface AppDelegate : RCTAppDelegate
+@interface AppDelegate : RNNAppDelegate
 
 @end

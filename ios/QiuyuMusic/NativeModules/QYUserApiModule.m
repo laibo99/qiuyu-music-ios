@@ -145,12 +145,10 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
     ctx[@"global"] = nil;
 
     __weak typeof(self) weakSelf = self;
-    ctx[@"console"] = @{
-      @"log": ^(NSArray *args) { [weakSelf emitConsole:@"log" args:args]; },
-      @"info": ^(NSArray *args) { [weakSelf emitConsole:@"info" args:args]; },
-      @"warn": ^(NSArray *args) { [weakSelf emitConsole:@"warn" args:args]; },
-      @"error": ^(NSArray *args) { [weakSelf emitConsole:@"error" args:args]; },
+    ctx[@"__lx_console__"] = ^(NSString *type, NSString *msg) {
+      [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"%@\",\"log\":%@}", qySafeStr(type), [weakSelf jsonString:qySafeStr(msg)]]];
     };
+    [ctx evaluateScript:@"var console = { log: function(){ globalThis.__lx_console__('log', Array.prototype.join.call(arguments,' ')); }, info: function(){ globalThis.__lx_console__('info', Array.prototype.join.call(arguments,' ')); }, warn: function(){ globalThis.__lx_console__('warn', Array.prototype.join.call(arguments,' ')); }, error: function(){ globalThis.__lx_console__('error', Array.prototype.join.call(arguments,' ')); } };"];
     ctx[@"__lx_native_call__"] = ^(id key, id action, id data) {
       if (![weakSelf.secretKey isEqualToString:qySafeStr(key)]) return;
       [weakSelf emitAction:qySafeStr(action) data:data ? qySafeStr(data) : nil];
