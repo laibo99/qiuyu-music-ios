@@ -36,7 +36,15 @@ RCT_EXPORT_METHOD(getSupportedAbis:(RCTPromiseResolveBlock)resolve rejecter:(RCT
 }
 
 RCT_EXPORT_METHOD(getSystemLocales:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve([NSLocale preferredLanguages] ?: @[@"zh-Hans"]);
+  // 与 Android UtilsModule.getSystemLocales 一致，返回 "zh_cn" / "en_us" 字符串（不能返回数组）
+  NSString *preferred = [NSLocale preferredLanguages].firstObject ?: @"zh-Hans-CN";
+  NSLocale *locale = [[NSLocale alloc] initWithLocaleIdentifier:preferred];
+  NSString *language = [locale objectForKey:NSLocaleLanguageCode] ?: @"zh";
+  NSString *country = [locale objectForKey:NSLocaleCountryCode] ?: @"CN";
+  if ([language isEqualToString:@"zh"] && [country isEqualToString:@"TW"]) country = @"TW";
+  if ([language isEqualToString:@"zh"] && [country isEqualToString:@"HK"]) country = @"HK";
+  NSString *result = country.length ? [NSString stringWithFormat:@"%@_%@", language.lowercaseString, country.lowercaseString] : language.lowercaseString;
+  resolve(result);
 }
 
 RCT_EXPORT_METHOD(getWIFIIPV4Address:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
