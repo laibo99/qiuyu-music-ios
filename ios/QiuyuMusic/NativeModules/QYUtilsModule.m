@@ -26,7 +26,9 @@ RCT_EXPORT_METHOD(screenUnkeepAwake) {
 }
 
 RCT_EXPORT_METHOD(getDeviceName:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve([UIDevice currentDevice].name ?: @"iPhone");
+  dispatch_async(dispatch_get_main_queue(), ^{
+    resolve([UIDevice currentDevice].name ?: @"iPhone");
+  });
 }
 
 RCT_EXPORT_METHOD(getSupportedAbis:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
@@ -73,8 +75,17 @@ RCT_EXPORT_METHOD(openNotificationPermissionActivity:(RCTPromiseResolveBlock)res
 RCT_EXPORT_METHOD(shareText:(NSString *)shareTitle title:(NSString *)title text:(NSString *)text) {
   dispatch_async(dispatch_get_main_queue(), ^{
     UIActivityViewController *vc = [[UIActivityViewController alloc] initWithActivityItems:@[text ?: @""] applicationActivities:nil];
-    UIViewController *root = [UIApplication sharedApplication].keyWindow.rootViewController;
-    [root presentViewController:vc animated:YES completion:nil];
+    UIWindow *window = nil;
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+      if (scene.activationState == UISceneActivationStateForegroundActive && [scene isKindOfClass:[UIWindowScene class]]) {
+        for (UIWindow *w in ((UIWindowScene *)scene).windows) {
+          if (w.isKeyWindow) { window = w; break; }
+        }
+        break;
+      }
+    }
+    UIViewController *root = window.rootViewController;
+    if (root) [root presentViewController:vc animated:YES completion:nil];
   });
 }
 

@@ -14,23 +14,20 @@ static NSString *qyCryptHex(NSData *data) {
   return s;
 }
 
+static BOOL qyCryptIsECB(NSString *mode) {
+  return [mode containsString:@"ECB"] || [mode isEqualToString:@"AES"];
+}
+
 static NSString *qyCryptAES(NSData *data, NSData *key, NSData *iv, NSString *mode, BOOL encrypt) {
-  BOOL ecb = [mode containsString:@"ECB"];
+  BOOL ecb = qyCryptIsECB(mode);
+  BOOL noPadding = [mode containsString:@"NoPadding"] && ![mode isEqualToString:@"AES"];
+  CCOptions options = (ecb ? kCCOptionECBMode : 0) | (noPadding ? 0 : kCCOptionPKCS7Padding);
   NSData *input = data;
-  CCOptions options = 0;
-  if (ecb) {
-    options = kCCOptionECBMode;
-    if (!(encrypt && [mode containsString:@"NoPadding"])) {
-      NSUInteger pad = kCCBlockSizeAES128 - (data.length % kCCBlockSizeAES128);
-      if (pad > 0 && pad < kCCBlockSizeAES128) {
-        NSMutableData *padded = [data mutableCopy];
-        [padded appendData:[NSMutableData dataWithLength:pad]];
-        input = padded;
-      }
-    }
-    if (!encrypt) options = kCCOptionECBMode;
-  } else {
-    options = kCCOptionPKCS7Padding;
+  if (noPadding && (data.length % kCCBlockSizeAES128) != 0) {
+    NSUInteger pad = kCCBlockSizeAES128 - (data.length % kCCBlockSizeAES128);
+    NSMutableData *padded = [data mutableCopy];
+    [padded appendData:[NSMutableData dataWithLength:pad]];
+    input = padded;
   }
   size_t outLen = input.length + kCCBlockSizeAES128;
   NSMutableData *out = [NSMutableData dataWithLength:outLen];
@@ -58,7 +55,9 @@ static NSData *qyCryptRSA(NSData *data, NSString *keyBase64, BOOL encrypt, BOOL 
   NSMutableData *out = [NSMutableData data];
   if (encrypt) {
     for (NSUInteger off = 0; off < data.length; off += blockSize) {
-      NSUInteger len = MIN(blockSize - (noPadding ? 11 : 42), data.length - off);
+      NSUInteger maxChunk = noPadding ? blockSize : (blockSize - 42);
+      if (data.length - off > maxChunk) { CFRelease(key); return [NSData data]; }
+      NSUInteger len = MIN(maxChunk, data.length - off);
       NSData *chunk = [data subdataWithRange:NSMakeRange(off, len)];
       uint8_t *buf = malloc(blockSize); size_t n = blockSize;
       if (SecKeyEncrypt(key, noPadding ? kSecPaddingNone : kSecPaddingOAEP, chunk.bytes, chunk.length, buf, &n) == errSecSuccess)

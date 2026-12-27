@@ -29,20 +29,21 @@ static NSString *qyMD5Hex(NSData *data) {
   return out;
 }
 
+static BOOL qyIsAESECB(NSString *mode) {
+  // JS 侧 AES_MODE.ECB_128_NoPadding 实际传 'AES'，Android Cipher.getInstance("AES") 为 AES/ECB/PKCS5Padding
+  return [mode containsString:@"ECB"] || [mode isEqualToString:@"AES"];
+}
+
 static NSString *qyAESEncrypt(NSData *data, NSData *key, NSData *iv, NSString *mode) {
-  BOOL ecb = [mode containsString:@"ECB"];
+  BOOL ecb = qyIsAESECB(mode);
+  BOOL noPadding = [mode containsString:@"NoPadding"] && ![mode isEqualToString:@"AES"];
+  CCOptions options = (ecb ? kCCOptionECBMode : 0) | (noPadding ? 0 : kCCOptionPKCS7Padding);
   NSData *input = data;
-  CCOptions options = 0;
-  if (ecb) {
-    NSUInteger pad = 16 - (data.length % 16);
-    if (pad > 0 && pad < 16) {
-      NSMutableData *padded = [data mutableCopy];
-      [padded appendData:[NSMutableData dataWithLength:pad]];
-      input = padded;
-    }
-    options = kCCOptionECBMode;
-  } else {
-    options = kCCOptionPKCS7Padding;
+  if (noPadding && (data.length % kCCBlockSizeAES128) != 0) {
+    NSUInteger pad = kCCBlockSizeAES128 - (data.length % kCCBlockSizeAES128);
+    NSMutableData *padded = [data mutableCopy];
+    [padded appendData:[NSMutableData dataWithLength:pad]];
+    input = padded;
   }
   size_t outLen = input.length + kCCBlockSizeAES128;
   NSMutableData *out = [NSMutableData dataWithLength:outLen];
@@ -67,7 +68,9 @@ static NSString *qyRSAEncrypt(NSData *data, NSString *publicKeyBase64, BOOL noPa
   size_t blockSize = SecKeyGetBlockSize(key);
   NSMutableData *result = [NSMutableData data];
   for (NSUInteger offset = 0; offset < data.length; offset += blockSize) {
-    NSUInteger len = MIN(blockSize - (noPadding ? 11 : 42), data.length - offset);
+    NSUInteger maxChunk = noPadding ? blockSize : (blockSize - 42);
+    if (data.length - offset > maxChunk) { CFRelease(key); return @""; }
+    NSUInteger len = MIN(maxChunk, data.length - offset);
     NSData *chunk = [data subdataWithRange:NSMakeRange(offset, len)];
     uint8_t *outBuf = malloc(blockSize);
     size_t outLen = blockSize;
@@ -96,6 +99,11 @@ static NSString *qyRSAEncrypt(NSData *data, NSString *publicKeyBase64, BOOL noPa
   return @[@"api-action"];
 }
 
+- (NSString *)jsonString:(NSString *)str {
+  NSData *json = [NSJSONSerialization dataWithJSONObject:str ?: @"" options:0 error:nil];
+  return [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] ?: @"\"\"";
+}
+
 - (void)emitAction:(NSString *)action data:(NSString *)data {
   NSMutableDictionary *body = [NSMutableDictionary dictionary];
   body[@"action"] = action ?: @"";
@@ -122,6 +130,12 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
     ctx[@"global"] = nil;
 
     __weak typeof(self) weakSelf = self;
+    ctx[@"console"] = @{
+      @"log": ^(NSString *msg) { [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"log\",\"log\":%@}", [weakSelf jsonString:msg ?: @""]]]; },
+      @"info": ^(NSString *msg) { [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"info\",\"log\":%@}", [weakSelf jsonString:msg ?: @""]]]; },
+      @"warn": ^(NSString *msg) { [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"warn\",\"log\":%@}", [weakSelf jsonString:msg ?: @""]]]; },
+      @"error": ^(NSString *msg) { [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"error\",\"log\":%@}", [weakSelf jsonString:msg ?: @""]]]; },
+    };
     ctx[@"__lx_native_call__"] = ^(NSString *key, NSString *action, NSString *data) {
       if (![weakSelf.secretKey isEqualToString:key]) return;
       [weakSelf emitAction:action data:data];
@@ -142,7 +156,7 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
       return qyMD5Hex([decoded dataUsingEncoding:NSUTF8StringEncoding]);
     };
     ctx[@"__lx_native_call__utils_aes_encrypt"] = ^NSString *(NSString *data, NSString *key, NSString *iv, NSString *mode) {
-      BOOL ecb = [mode containsString:@"ECB"];
+      BOOL ecb = qyIsAESECB(mode);
       NSData *keyData = qyBase64Decode(key);
       NSData *ivData = qyBase64Decode(iv);
       NSMutableData *finalIv = [NSMutableData dataWithLength:16];
@@ -181,7 +195,10 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
       info[@"homepage"] ?: @"",
       info[@"script"] ?: @"",
     ]];
-    [ctx evaluateScript:info[@"script"] ?: @""];
+    JSValue *scriptResult = [ctx evaluateScript:info[@"script"] ?: @""];
+    if (scriptResult.exception) {
+      [weakSelf emitAction:@"init" data:@"{\"info\":null,\"status\":false,\"errorMessage\":\"Script execution failed\"}"];
+    }
   });
 }
 
