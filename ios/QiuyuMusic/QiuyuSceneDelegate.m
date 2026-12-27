@@ -5,20 +5,23 @@
 @implementation QiuyuSceneDelegate
 
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions {
+  if (![scene isKindOfClass:[UIWindowScene class]]) return;
   UIWindowScene *windowScene = (UIWindowScene *)scene;
-  if (![windowScene isKindOfClass:[UIWindowScene class]]) return;
 
   AppDelegate *appDelegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
   UIWindow *window = appDelegate.window;
-  if (!window || window.windowScene != windowScene) {
+
+  // 关键：复用 RNN 已持有的同一个 window 对象，只给它补绑 windowScene，
+  // 绝不能新建 window 替换 delegate.window，否则 RNN 的 setRoot 会渲染到旧 window 导致黑屏。
+  if (!window) {
     window = [[UIWindow alloc] initWithWindowScene:windowScene];
-    window.frame = windowScene.coordinateSpace.bounds;
     appDelegate.window = window;
-    self.window = window;
-    [window makeKeyAndVisible];
-  } else {
-    self.window = window;
+  } else if (window.windowScene != windowScene) {
+    window.windowScene = windowScene;
   }
+  window.frame = windowScene.coordinateSpace.bounds;
+  self.window = window;
+  [window makeKeyAndVisible];
 }
 
 @end
