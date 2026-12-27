@@ -66,8 +66,11 @@ RCT_EXPORT_METHOD(getWIFIIPV4Address:(RCTPromiseResolveBlock)resolve rejecter:(R
 }
 
 RCT_EXPORT_METHOD(getWindowSize:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  // JS 侧 windowSizeTools.getWindowSize 会再除以 Dimensions.scale，
+  // 与 Android 一致返回物理像素，避免 iOS 尺寸被二次缩小
   CGSize size = [UIScreen mainScreen].bounds.size;
-  resolve(@{ @"width": @(size.width), @"height": @(size.height) });
+  CGFloat scale = [UIScreen mainScreen].scale;
+  resolve(@{ @"width": @(size.width * scale), @"height": @(size.height * scale) });
 }
 
 RCT_EXPORT_METHOD(listenWindowSizeChanged) {}

@@ -132,6 +132,10 @@ export const toast = (message: string, duration: 'long' | 'short' = 'short', pos
       offset = 120
       break
   }
+  if (Platform.OS === 'ios') {
+    Alert.alert('', message)
+    return
+  }
   ToastAndroid.showWithGravityAndOffset(message, _duration, _position, 0, offset)
 }
 
@@ -147,6 +151,7 @@ export const assertApiSupport = (source: LX.Source): boolean => {
 // }
 
 export const exitApp = () => {
+  if (Platform.OS === 'ios') return
   BackHandler.exitApp()
 }
 
