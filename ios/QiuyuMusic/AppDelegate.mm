@@ -93,6 +93,20 @@ static void qyUncaughtExceptionHandler(NSException *exception) {
     signal(SIGILL, qySignalHandler);
     qyBoot(@"didFinishLaunching begin");
 
+  // 秋雨音乐：iOS 27 Scene Lifecycle 适配
+  // 在 RNN bootstrap 之前准备好绑定 UIWindowScene 的 window，
+  // 避免 ReactNativeNavigation.mainWindow 自建一个未绑定 scene 的 window 导致黑屏
+  for (UIScene *scene in application.connectedScenes) {
+    if ([scene isKindOfClass:[UIWindowScene class]] && scene.activationState == UISceneActivationStateForegroundActive) {
+      UIWindowScene *ws = (UIWindowScene *)scene;
+      if (!self.window || self.window.windowScene != ws) {
+        self.window = [[UIWindow alloc] initWithWindowScene:ws];
+        self.window.frame = ws.coordinateSpace.bounds;
+      }
+      break;
+    }
+  }
+
     NSString *prev = [NSString stringWithContentsOfFile:logPath encoding:NSUTF8StringEncoding error:nil];
     if (prev.length) {
       NSString *boot = [NSString stringWithContentsOfFile:bootPath encoding:NSUTF8StringEncoding error:nil] ?: @"";

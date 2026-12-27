@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1000001000000000000000A /* QiuyuSceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000015 /* QiuyuSceneDelegate.m */; };
 		A10000010000000000000009 /* icomoon.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000013 /* icomoon.ttf */; };
 		00E356F31AD99517003FC87E /* QiuyuMusicTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 00E356F21AD99517003FC87E /* QiuyuMusicTests.m */; };
 		0C80B921A6F3F58F76C31292 /* libPods-QiuyuMusic.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-QiuyuMusic.a */; };
@@ -36,6 +37,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A20000010000000000000014 /* QiuyuSceneDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QiuyuSceneDelegate.h; sourceTree = "<group>"; };
+		A20000010000000000000015 /* QiuyuSceneDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QiuyuSceneDelegate.m; sourceTree = "<group>"; };
 		A20000010000000000000013 /* icomoon.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "QiuyuMusic/Resources/icomoon.ttf"; sourceTree = SOURCE_ROOT; };
 		00E356EE1AD99517003FC87E /* QiuyuMusicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = QiuyuMusicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		00E356F11AD99517003FC87E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -298,6 +301,8 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				A10000010000000000000009 /* icomoon.ttf in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				A20000010000000000000014 /* QiuyuSceneDelegate.h */,
+				A20000010000000000000015 /* QiuyuSceneDelegate.m */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -453,6 +458,7 @@
 				A10000010000000000000004 /* QYLyricModule.m in Sources */,
 				A10000010000000000000005 /* QYCacheModule.m in Sources */,
 				13B07FBC1A68108700A75B9A /* AppDelegate.mm in Sources */,
+				A1000001000000000000000A /* QiuyuSceneDelegate.m in Sources */,
 				13B07FC11A68108700A75B9A /* main.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
