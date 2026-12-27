@@ -1,4 +1,4 @@
-import { Alert } from 'react-native'
+import { Alert, Platform } from 'react-native'
 // import { exitApp } from '@/utils/common'
 import { setJSExceptionHandler, setNativeExceptionHandler } from 'react-native-exception-handler'
 import { log } from '@/utils/log'
@@ -35,8 +35,13 @@ const errorHandler = (e: Error, isFatal: boolean) => {
 if (process.env.NODE_ENV !== 'development') {
   setJSExceptionHandler(errorHandler)
 
-  setNativeExceptionHandler((errorString) => {
-    log.error(errorString)
-    console.log('+++++', errorString, '+++++')
-  }, false)
+  // iOS 上不使用 react-native-exception-handler 的 native handler：
+  // 它会覆盖 AppDelegate 注册的崩溃捕获器，并在崩溃线程回调 JS 引发二次崩溃，
+  // 导致原生崩溃日志无法落盘。iOS 原生崩溃由 AppDelegate 统一捕获并写入沙盒。
+  if (Platform.OS !== 'ios') {
+    setNativeExceptionHandler((errorString) => {
+      log.error(errorString)
+      console.log('+++++', errorString, '+++++')
+    }, false)
+  }
 }
