@@ -195,8 +195,8 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
       info[@"homepage"] ?: @"",
       info[@"script"] ?: @"",
     ]];
-    JSValue *scriptResult = [ctx evaluateScript:info[@"script"] ?: @""];
-    if (scriptResult.exception) {
+    [ctx evaluateScript:info[@"script"] ?: @""];
+    if (ctx.exception) {
       [weakSelf emitAction:@"init" data:@"{\"info\":null,\"status\":false,\"errorMessage\":\"Script execution failed\"}"];
     }
   });
