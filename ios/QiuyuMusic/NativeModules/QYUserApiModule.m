@@ -105,13 +105,28 @@ static NSString *qyRSAEncrypt(NSData *data, NSString *publicKeyBase64, BOOL noPa
 }
 
 - (void)emitAction:(NSString *)action data:(NSString *)data {
+  if (!self.bridge) return;
   NSMutableDictionary *body = [NSMutableDictionary dictionary];
   body[@"action"] = action ?: @"";
   if (data) body[@"data"] = data;
   [self sendEventWithName:@"api-action" body:body];
 }
 
+static NSString *qySafeStr(id value) {
+  if (value == nil || value == [NSNull null]) return @"";
+  if ([value isKindOfClass:[NSString class]]) return value;
+  if ([value isKindOfClass:[NSNumber class]]) return [value stringValue];
+  return [value description];
+}
+
 RCT_EXPORT_MODULE(UserApiModule)
+
+- (void)emitConsole:(NSString *)type args:(NSArray *)args {
+  NSMutableArray *parts = [NSMutableArray arrayWithCapacity:args.count];
+  for (id arg in args ?: @[]) [parts addObject:qySafeStr(arg)];
+  NSString *msg = [parts componentsJoinedByString:@" "];
+  [self emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"%@\",\"log\":%@}", type, [self jsonString:msg]]];
+}
 
 RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
   dispatch_async(self.jsQueue, ^{
@@ -131,49 +146,51 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
 
     __weak typeof(self) weakSelf = self;
     ctx[@"console"] = @{
-      @"log": ^(NSString *msg) { [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"log\",\"log\":%@}", [weakSelf jsonString:msg ?: @""]]]; },
-      @"info": ^(NSString *msg) { [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"info\",\"log\":%@}", [weakSelf jsonString:msg ?: @""]]]; },
-      @"warn": ^(NSString *msg) { [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"warn\",\"log\":%@}", [weakSelf jsonString:msg ?: @""]]]; },
-      @"error": ^(NSString *msg) { [weakSelf emitAction:@"log" data:[NSString stringWithFormat:@"{\"type\":\"error\",\"log\":%@}", [weakSelf jsonString:msg ?: @""]]]; },
+      @"log": ^(NSArray *args) { [weakSelf emitConsole:@"log" args:args]; },
+      @"info": ^(NSArray *args) { [weakSelf emitConsole:@"info" args:args]; },
+      @"warn": ^(NSArray *args) { [weakSelf emitConsole:@"warn" args:args]; },
+      @"error": ^(NSArray *args) { [weakSelf emitConsole:@"error" args:args]; },
     };
-    ctx[@"__lx_native_call__"] = ^(NSString *key, NSString *action, NSString *data) {
-      if (![weakSelf.secretKey isEqualToString:key]) return;
-      [weakSelf emitAction:action data:data];
+    ctx[@"__lx_native_call__"] = ^(id key, id action, id data) {
+      if (![weakSelf.secretKey isEqualToString:qySafeStr(key)]) return;
+      [weakSelf emitAction:qySafeStr(action) data:data ? qySafeStr(data) : nil];
     };
-    ctx[@"__lx_native_call__utils_str2b64"] = ^NSString *(NSString *str) {
-      return qyBase64Encode([str dataUsingEncoding:NSUTF8StringEncoding]);
+    ctx[@"__lx_native_call__utils_str2b64"] = ^NSString *(id str) {
+      return qyBase64Encode([qySafeStr(str) dataUsingEncoding:NSUTF8StringEncoding]);
     };
-    ctx[@"__lx_native_call__utils_b642buf"] = ^NSString *(NSString *b64) {
-      NSData *data = qyBase64Decode(b64);
+    ctx[@"__lx_native_call__utils_b642buf"] = ^NSString *(id b64) {
+      NSData *data = qyBase64Decode(qySafeStr(b64));
       NSMutableArray *arr = [NSMutableArray arrayWithCapacity:data.length];
       const uint8_t *bytes = data.bytes;
       for (NSUInteger i = 0; i < data.length; i++) [arr addObject:@(bytes[i])];
       NSData *json = [NSJSONSerialization dataWithJSONObject:arr options:0 error:nil];
       return [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] ?: @"[]";
     };
-    ctx[@"__lx_native_call__utils_str2md5"] = ^NSString *(NSString *encoded) {
-      NSString *decoded = [encoded stringByRemovingPercentEncoding] ?: encoded;
+    ctx[@"__lx_native_call__utils_str2md5"] = ^NSString *(id encoded) {
+      NSString *raw = qySafeStr(encoded);
+      NSString *decoded = [raw stringByRemovingPercentEncoding] ?: raw;
       return qyMD5Hex([decoded dataUsingEncoding:NSUTF8StringEncoding]);
     };
-    ctx[@"__lx_native_call__utils_aes_encrypt"] = ^NSString *(NSString *data, NSString *key, NSString *iv, NSString *mode) {
-      BOOL ecb = qyIsAESECB(mode);
-      NSData *keyData = qyBase64Decode(key);
-      NSData *ivData = qyBase64Decode(iv);
+    ctx[@"__lx_native_call__utils_aes_encrypt"] = ^NSString *(id data, id key, id iv, id mode) {
+      NSString *m = qySafeStr(mode);
+      BOOL ecb = qyIsAESECB(m);
+      NSData *keyData = qyBase64Decode(qySafeStr(key));
+      NSData *ivData = qyBase64Decode(qySafeStr(iv));
       NSMutableData *finalIv = [NSMutableData dataWithLength:16];
       if (ivData.length) memcpy(finalIv.mutableBytes, ivData.bytes, MIN(ivData.length, 16));
-      return qyAESEncrypt(qyBase64Decode(data), keyData, ecb ? nil : finalIv, mode);
+      return qyAESEncrypt(qyBase64Decode(qySafeStr(data)), keyData, ecb ? nil : finalIv, m);
     };
-    ctx[@"__lx_native_call__utils_rsa_encrypt"] = ^NSString *(NSString *data, NSString *key, NSString *padding) {
-      return qyRSAEncrypt(qyBase64Decode(data), key, [padding containsString:@"NoPadding"]);
+    ctx[@"__lx_native_call__utils_rsa_encrypt"] = ^NSString *(id data, id key, id padding) {
+      return qyRSAEncrypt(qyBase64Decode(qySafeStr(data)), qySafeStr(key), [qySafeStr(padding) containsString:@"NoPadding"]);
     };
-    ctx[@"__lx_native_call__set_timeout"] = ^(NSNumber *tid, NSNumber *delay) {
-      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(0, delay.integerValue) * NSEC_PER_MSEC)),
+    ctx[@"__lx_native_call__set_timeout"] = ^(id tid, id delay) {
+      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(0, qySafeStr(delay).integerValue) * NSEC_PER_MSEC)),
                      dispatch_get_main_queue(), ^{
-        [weakSelf callJS:@"__set_timeout__" data:tid.stringValue];
+        [weakSelf callJS:@"__set_timeout__" data:qySafeStr(tid)];
       });
     };
     ctx.exceptionHandler = ^(JSContext *context, JSValue *exception) {
-      NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"type": @"error", @"log": exception.toString}
+      NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"type": @"error", @"log": exception.toString ?: @"unknown"}
                                                       options:0 error:nil];
       NSString *str = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] ?: @"{}";
       [weakSelf emitAction:@"log" data:str];
