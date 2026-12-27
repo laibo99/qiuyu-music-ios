@@ -45,6 +45,7 @@ workflows:
             -sdk iphonesimulator \
             -derivedDataPath "$CM_BUILD_DIR/build/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             build
           mkdir -p "$CM_BUILD_DIR/build/output"
           cd "$CM_BUILD_DIR/build/DerivedData/Build/Products/Debug-iphonesimulator"
@@ -134,6 +135,7 @@ workflows:
             PROVISIONING_PROFILE="$PROFILE_UUID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             archive
           xcodebuild -exportArchive \
             -archivePath "$CM_BUILD_DIR/build/QiuyuMusic.xcarchive" \
