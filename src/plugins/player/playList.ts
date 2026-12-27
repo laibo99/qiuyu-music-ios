@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import TrackPlayer, { State } from 'react-native-track-player'
 import BackgroundTimer from 'react-native-background-timer'
 import { defaultUrl } from '@/config'
@@ -222,14 +223,20 @@ const updateMetaInfo = async(mInfo: LX.Player.MusicInfo) => {
     title = playerState.lastLyric
     artist = `${mInfo.name}${mInfo.singer ? ` - ${mInfo.singer}` : ''}`
   }
-  await TrackPlayer.updateNowPlayingMetadata({
+  const metadata = {
     title,
     artist,
     album: mInfo.album ?? undefined,
     artwork,
     duration: state.prevDuration || 0,
     lyric: getCurrentFullLyric(mInfo.id),
-  }, state.isPlaying)
+  }
+  if (Platform.OS === 'ios') {
+    // iOS 的 RNTrackPlayer.updateNowPlayingMetadata 只接收 1 个参数（Android 是 2 个）
+    await (TrackPlayer.updateNowPlayingMetadata as any)(metadata)
+  } else {
+    await (TrackPlayer.updateNowPlayingMetadata as any)(metadata, state.isPlaying)
+  }
 }
 
 

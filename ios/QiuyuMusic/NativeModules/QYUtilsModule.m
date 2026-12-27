@@ -65,6 +65,21 @@ RCT_EXPORT_METHOD(getWIFIIPV4Address:(RCTPromiseResolveBlock)resolve rejecter:(R
   resolve(ip);
 }
 
+RCT_EXPORT_METHOD(getStatusBarHeight:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  CGFloat h = 0;
+  if (@available(iOS 13.0, *)) {
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+      if ([scene isKindOfClass:[UIWindowScene class]]) {
+        UIWindowScene *ws = (UIWindowScene *)scene;
+        h = MAX(h, ws.statusBarManager.statusBarFrame.size.height);
+      }
+    }
+  }
+  if (h <= 0) h = [UIApplication sharedApplication].statusBarFrame.size.height;
+  if (h <= 0) h = 20;
+  resolve(@(h));
+}
+
 RCT_EXPORT_METHOD(getWindowSize:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   // JS 侧 windowSizeTools.getWindowSize 会再除以 Dimensions.scale，
   // 与 Android 一致返回物理像素，避免 iOS 尺寸被二次缩小

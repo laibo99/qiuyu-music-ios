@@ -1,11 +1,13 @@
 import { memo, useCallback, useRef, useEffect } from 'react'
-import { type LayoutChangeEvent, StyleSheet, View, StatusBar, Dimensions } from 'react-native'
+import { type LayoutChangeEvent, StyleSheet, View, StatusBar, Dimensions, Platform } from 'react-native'
 import commonState from '@/store/common/state'
 import settingState from '@/store/setting/state'
 import { setStatusbarHeight } from '@/core/common'
 import { windowSizeTools, getWindowSize } from '@/utils/windowSizeTools'
+import { getStatusBarHeight } from '@/utils/nativeModules/utils'
 
 const getStatusbarHeight = (winHeight: number, layoutHeight: number) => {
+  if (Platform.OS === 'ios') return 0 // iOS 由原生 getStatusBarHeight 单独设置
   const height = (!settingState.setting['common.alwaysKeepStatusbarHeight'] &&
           parseFloat(winHeight.toFixed(2)) >= parseFloat(layoutHeight.toFixed(2)))
     ? 0
@@ -39,6 +41,14 @@ export default memo(() => {
     })
   }, [])
   useEffect(() => {
+    if (Platform.OS === 'ios') {
+      void getStatusBarHeight().then(height => {
+        if (height > 0) {
+          currentHeightRef.current = height
+          setStatusbarHeight(height)
+        }
+      }).catch(() => {})
+    }
     // let timeout: NodeJS.Timeout | null = null
     const subscription = Dimensions.addEventListener('change', () => {
       dimensionsChangedRef.current = true

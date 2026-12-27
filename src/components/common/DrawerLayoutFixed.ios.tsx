@@ -24,7 +24,7 @@ interface Props extends ViewProps {
   renderNavigationView?: () => React.ReactNode
 }
 
-export default forwardRef<DrawerLayoutFixedType, Props>(({ visibleNavNames, widthPercentage, widthPercentageMax, renderNavigationView, children, ...props }, ref) => {
+export default forwardRef<DrawerLayoutFixedType, Props>(({ visibleNavNames, widthPercentage, widthPercentageMax, renderNavigationView, drawerPosition, children, ...props }, ref) => {
   const [isOpen, setIsOpen] = useState(false)
   const [drawerWidth, setDrawerWidth] = useState(260)
   const containerWidthRef = useRef(0)

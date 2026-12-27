@@ -43,7 +43,7 @@ const LeftHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.brandTitle} pointerEvents="none">
-        <Text size={18} color={theme['c-primary-font']}>秋雨音乐</Text>
+        <Text size={16} color={theme['c-primary-font']}>秋雨音乐</Text>
       </View>
       <View style={styles.left}>
         <TouchableOpacity style={styles.btn} onPress={openMenu}>
@@ -85,7 +85,7 @@ const RightHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.brandTitle} pointerEvents="none">
-        <Text size={18} color={theme['c-primary-font']}>秋雨音乐</Text>
+        <Text size={16} color={theme['c-primary-font']}>秋雨音乐</Text>
       </View>
       <View style={styles.left}>
         <TouchableOpacity style={styles.titleBtn} onPress={openMenu}>
@@ -136,7 +136,8 @@ const styles = createStyle({
     right: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 11,
+    zIndex: 1,
+    pointerEvents: 'none',
   },
   left: {
     flex: 1,
@@ -144,6 +145,7 @@ const styles = createStyle({
     paddingLeft: 5,
     alignItems: 'center',
     height: '100%',
+    zIndex: 5,
   },
   btn: {
     // flex: 1,

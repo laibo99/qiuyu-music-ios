@@ -64,6 +64,10 @@ export const onScreenStateChange = (handler: (state: 'ON' | 'OFF') => void): () 
   }
 }
 
+export const getStatusBarHeight = async(): Promise<number> => {
+  return UtilsModule.getStatusBarHeight ? UtilsModule.getStatusBarHeight() : 20
+}
+
 export const getWindowSize = async(): Promise<{ width: number, height: number }> => {
   return UtilsModule.getWindowSize()
 }
