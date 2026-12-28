@@ -201,7 +201,7 @@ globalThis.lx_setup = (key, id, name, description, version, author, homepage, ra
       requestInfo,
     })
 
-    nativeCall(NATIVE_EVENTS_NAMES.request, { requestKey, url, options })
+    globalThis.__lx_native_call__http_request(url, JSON.stringify(options), requestKey)
     return requestInfo
   }
   const handleNativeResponse = ({ requestKey, error, response }) => {
@@ -273,6 +273,9 @@ globalThis.lx_setup = (key, id, name, description, version, author, homepage, ra
         return
       case 'response':
         handleNativeResponse(data)
+        return
+      case '__http_response__':
+        handleNativeResponse(JSON.parse(data))
         return
     }
     return 'Unknown action: ' + action

@@ -223,6 +223,78 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
     ctx[@"__lx_native_call__utils_rsa_encrypt"] = ^NSString *(id data, id key, id padding) {
       return qyRSAEncrypt(qyBase64Decode(qySafeStr(data)), qySafeStr(key), [qySafeStr(padding) containsString:@"NoPadding"]);
     };
+    // 秋雨音乐：音源 HTTP 请求原生自闭环（参照歌一刀 KMusic 的 JSCore+URLSession 方案）
+    // 直接由 NSURLSession 发请求并在 jsQueue 回调 JSCore，绕开 RN EventEmitter 往返，
+    // 解决真机上「换任意音源均无法取链」的问题。
+    ctx[@"__lx_native_call__http_request"] = ^(id urlObj, id optionsObj, id keyObj) {
+      NSString *urlStr = qySafeStr(urlObj);
+      NSString *optsStr = qySafeStr(optionsObj);
+      NSString *reqKey = qySafeStr(keyObj);
+      NSData *optsData = [optsStr dataUsingEncoding:NSUTF8StringEncoding];
+      NSDictionary *opts = [NSJSONSerialization JSONObjectWithData:optsData options:0 error:nil] ?: @{};
+      NSURL *url = [NSURL URLWithString:urlStr];
+      if (!url) {
+        [weakSelf callJS:@"__http_response__" data:[NSString stringWithFormat:@"{\"requestKey\":%@,\"error\":\"invalid url\"}", qyJSONString(reqKey)]];
+        return;
+      }
+      NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url];
+      req.HTTPMethod = [qySafeStr(opts[@"method"]) uppercaseString] ?: @"GET";
+      req.timeoutInterval = MIN(60, MAX(1, [qySafeStr(opts[@"timeout"]) doubleValue] / 1000.0 ?: 15));
+      NSDictionary *headers = [opts[@"headers"] isKindOfClass:[NSDictionary class]] ? opts[@"headers"] : @{};
+      for (NSString *k in headers) {
+        NSString *v = qySafeStr(headers[k]);
+        if (v.length) [req setValue:v forHTTPHeaderField:k];
+      }
+      id body = opts[@"body"];
+      if (!body && opts[@"form"]) {
+        NSMutableArray *pairs = [NSMutableArray array];
+        NSDictionary *form = opts[@"form"];
+        for (NSString *k in form) {
+          NSString *ek = [k stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]] ?: k;
+          NSString *ev = [qySafeStr(form[k]) stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]] ?: @"";
+          [pairs addObject:[NSString stringWithFormat:@"%@=%@", ek, ev]];
+        }
+        body = [pairs componentsJoinedByString:@"&"];
+        if (![req valueForHTTPHeaderField:@"Content-Type"]) [req setValue:@"application/x-www-form-urlencoded" forHTTPHeaderField:@"Content-Type"];
+      }
+      if (body) {
+        if ([body isKindOfClass:[NSData class]]) {
+          req.HTTPBody = body;
+        } else if ([body isKindOfClass:[NSString class]]) {
+          req.HTTPBody = [body dataUsingEncoding:NSUTF8StringEncoding];
+        } else {
+          req.HTTPBody = [NSJSONSerialization dataWithJSONObject:body options:0 error:nil];
+        }
+      }
+      NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSString *payload;
+        if (error) {
+          payload = [NSString stringWithFormat:@"{\"requestKey\":%@,\"error\":%@}", qyJSONString(reqKey), qyJSONString(error.localizedDescription ?: @"request failed")];
+        } else {
+          NSHTTPURLResponse *httpResp = [response isKindOfClass:[NSHTTPURLResponse class]] ? (NSHTTPURLResponse *)response : nil;
+          NSString *text = [[NSString alloc] initWithData:data ?: [NSData data] encoding:NSUTF8StringEncoding] ?: @"";
+          id parsedBody = text;
+          NSData *td = [text dataUsingEncoding:NSUTF8StringEncoding];
+          id json = [NSJSONSerialization JSONObjectWithData:td options:0 error:nil];
+          if (json) parsedBody = json;
+          NSMutableDictionary *h = [NSMutableDictionary dictionary];
+          for (NSString *hk in httpResp.allHeaderFields) {
+            h[hk] = qySafeStr(httpResp.allHeaderFields[hk]);
+          }
+          NSDictionary *resp = @{
+            @"statusCode": @(httpResp ? httpResp.statusCode : 200),
+            @"statusMessage": @"",
+            @"headers": h,
+            @"body": parsedBody ?: @"",
+          };
+          NSData *jd = [NSJSONSerialization dataWithJSONObject:resp options:0 error:nil];
+          NSString *rj = [[NSString alloc] initWithData:jd encoding:NSUTF8StringEncoding] ?: @"{}";
+          payload = [NSString stringWithFormat:@"{\"requestKey\":%@,\"error\":null,\"response\":%@}", qyJSONString(reqKey), rj];
+        }
+        [weakSelf callJS:@"__http_response__" data:payload];
+      }];
+      [task resume];
+    };
     ctx[@"__lx_native_call__set_timeout"] = ^(id tid, id delay) {
       dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(0, qySafeStr(delay).integerValue) * NSEC_PER_MSEC)),
                      dispatch_get_main_queue(), ^{
