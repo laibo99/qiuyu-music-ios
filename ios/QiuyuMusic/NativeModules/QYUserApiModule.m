@@ -60,7 +60,6 @@ static NSString *qyRSAEncrypt(NSData *data, NSString *publicKeyBase64, BOOL noPa
   CFDictionaryRef attrs = (__bridge CFDictionaryRef)@{
     (__bridge id)kSecAttrKeyType: (__bridge id)kSecAttrKeyTypeRSA,
     (__bridge id)kSecAttrKeyClass: (__bridge id)kSecAttrKeyClassPublic,
-    (__bridge id)kSecAttrKeySizeInBits: @2048,
   };
   CFErrorRef err = NULL;
   SecKeyRef key = SecKeyCreateWithData((__bridge CFDataRef)keyData, attrs, &err);
@@ -124,10 +123,34 @@ static NSString *qyJSONString(NSString *str) {
 
 - (void)emitAction:(NSString *)action data:(NSString *)data {
   if (!self.bridge) return;
-  NSMutableDictionary *body = [NSMutableDictionary dictionary];
-  body[@"action"] = action ?: @"";
-  if (data) body[@"data"] = data;
-  [self sendEventWithName:@"api-action" body:body];
+  NSString *act = action ?: @"";
+  NSString *dat = data ?: @"";
+  // 与 Android JsHandler 一致：统一切主线程发送 RN 事件，避免 JSCore 队列与 RN JS 线程错乱
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (!self.bridge) return;
+    NSMutableDictionary *body = [NSMutableDictionary dictionary];
+    body[@"action"] = act;
+    if (data) body[@"data"] = dat;
+    // 诊断日志：记录音源事件，便于定位取链卡住的真实原因
+    static NSString *logPath = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+      NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+      logPath = [docs stringByAppendingPathComponent:@"qiuyu-userapi.log"];
+    });
+    NSString *line = [NSString stringWithFormat:@"[%@] %@ %@
+",
+                      [NSDate date].description, act, [dat substringToIndex:MIN(dat.length, 600)]];
+    NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];
+    if (fh) {
+      [fh seekToEndOfFile];
+      [fh writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];
+      [fh closeFile];
+    } else {
+      [line writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    }
+    [self sendEventWithName:@"api-action" body:body];
+  });
 }
 
 static NSString *qySafeStr(id value) {
@@ -184,7 +207,9 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
     };
     ctx[@"__lx_native_call__utils_str2md5"] = ^NSString *(id encoded) {
       NSString *raw = qySafeStr(encoded);
-      NSString *decoded = [raw stringByRemovingPercentEncoding] ?: raw;
+      // 与 Android URLDecoder.decode 完全一致：裸 + 视为空格，%2B 解码回 +
+      NSString *plusReplaced = [raw stringByReplacingOccurrencesOfString:@"+" withString:@" "];
+      NSString *decoded = [plusReplaced stringByRemovingPercentEncoding] ?: plusReplaced;
       return qyMD5Hex([decoded dataUsingEncoding:NSUTF8StringEncoding]);
     };
     ctx[@"__lx_native_call__utils_aes_encrypt"] = ^NSString *(id data, id key, id iv, id mode) {

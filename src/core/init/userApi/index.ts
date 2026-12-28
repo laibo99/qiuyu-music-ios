@@ -231,22 +231,26 @@ export default async(setting: LX.AppSetting) => {
       case 'showUpdateAlert':
         showUpdateAlert(event.data)
         break
-      case 'log':
-        switch ((event as unknown as { type: keyof typeof log }).type) {
+      case 'log': {
+        // iOS 原生 QYUserApiModule 发送的是 { action: 'log', data: { type, log } }
+        const raw = event as unknown as { type?: keyof typeof log, log?: string, data?: { type?: keyof typeof log, log?: string } }
+        const data = raw.data && (raw.data.type || raw.data.log) ? raw.data : raw
+        switch (data?.type) {
           case 'log':
           case 'info':
-            log.info((event as unknown as { log: string }).log)
+            log.info(data.log ?? '')
             break
           case 'error':
-            log.error((event as unknown as { log: string }).log)
+            log.error(data.log ?? '')
             break
           case 'warn':
-            log.warn((event as unknown as { log: string }).log)
+            log.warn(data.log ?? '')
             break
           default:
             break
         }
         break
+      }
       default:
         break
     }
