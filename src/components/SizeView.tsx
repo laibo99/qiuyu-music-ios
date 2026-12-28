@@ -27,11 +27,12 @@ export default memo(() => {
       dimensionsChangedRef.current = false
       // console.log(layout, size)
       sizeRef.current = [size.height, layout.height]
-      const height = getStatusbarHeight(size.height, layout.height)
-
-      if (currentHeightRef.current != height) {
-        currentHeightRef.current = height
-        setStatusbarHeight(height)
+      if (Platform.OS !== 'ios') {
+        const height = getStatusbarHeight(size.height, layout.height)
+        if (currentHeightRef.current != height) {
+          currentHeightRef.current = height
+          setStatusbarHeight(height)
+        }
       }
       // console.log(layout, size)
       const currentSize = windowSizeTools.getSize()
@@ -63,11 +64,12 @@ export default memo(() => {
 
     const handleSettingUpdate = (keys: Array<keyof LX.AppSetting>) => {
       if (!keys.includes('common.alwaysKeepStatusbarHeight') || !sizeRef.current[1]) return
-      const height = getStatusbarHeight(sizeRef.current[0], sizeRef.current[1])
-
-      if (currentHeightRef.current != height) {
-        currentHeightRef.current = height
-        setStatusbarHeight(height)
+      if (Platform.OS !== 'ios') {
+        const height = getStatusbarHeight(sizeRef.current[0], sizeRef.current[1])
+        if (currentHeightRef.current != height) {
+          currentHeightRef.current = height
+          setStatusbarHeight(height)
+        }
       }
     }
     global.state_event.on('configUpdated', handleSettingUpdate)

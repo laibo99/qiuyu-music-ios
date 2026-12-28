@@ -71,12 +71,16 @@ RCT_EXPORT_METHOD(getStatusBarHeight:(RCTPromiseResolveBlock)resolve rejecter:(R
     for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
       if ([scene isKindOfClass:[UIWindowScene class]]) {
         UIWindowScene *ws = (UIWindowScene *)scene;
+        // 优先取窗口安全区顶部（iOS 27 上 statusBarFrame 在部分场景为 0）
+        for (UIWindow *w in ws.windows) {
+          if (w.isKeyWindow) h = MAX(h, w.safeAreaInsets.top);
+        }
         h = MAX(h, ws.statusBarManager.statusBarFrame.size.height);
       }
     }
   }
   if (h <= 0) h = [UIApplication sharedApplication].statusBarFrame.size.height;
-  if (h <= 0) h = 20;
+  if (h <= 0) h = 47;
   resolve(@(h));
 }
 

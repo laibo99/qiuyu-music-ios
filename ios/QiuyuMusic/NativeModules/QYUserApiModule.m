@@ -99,9 +99,27 @@ static NSString *qyRSAEncrypt(NSData *data, NSString *publicKeyBase64, BOOL noPa
   return @[@"api-action"];
 }
 
+static NSString *qyJSONString(NSString *str) {
+  NSMutableString *out = [NSMutableString stringWithCapacity:(str.length + 2) * 2];
+  [out appendFormat:@"%c", 34];
+  for (NSUInteger i = 0; i < str.length; i++) {
+    unichar c = [str characterAtIndex:i];
+    if (c == 34) [out appendFormat:@"%c%c", 92, 34];
+    else if (c == 92) [out appendFormat:@"%c%c", 92, 92];
+    else if (c == 10) [out appendFormat:@"%c%c", 92, 110];
+    else if (c == 13) [out appendFormat:@"%c%c", 92, 114];
+    else if (c == 9) [out appendFormat:@"%c%c", 92, 116];
+    else if (c == 8) [out appendFormat:@"%c%c", 92, 98];
+    else if (c == 12) [out appendFormat:@"%c%c", 92, 102];
+    else if (c < 32) [out appendFormat:@"%c%04x", 92, c];
+    else [out appendFormat:@"%C", c];
+  }
+  [out appendFormat:@"%c", 34];
+  return out;
+}
+
 - (NSString *)jsonString:(NSString *)str {
-  NSData *json = [NSJSONSerialization dataWithJSONObject:str ?: @"" options:0 error:nil];
-  return [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] ?: @"\"\"";
+  return qyJSONString(qySafeStr(str));
 }
 
 - (void)emitAction:(NSString *)action data:(NSString *)data {
@@ -188,9 +206,7 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
       });
     };
     ctx.exceptionHandler = ^(JSContext *context, JSValue *exception) {
-      NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"type": @"error", @"log": exception.toString ?: @"unknown"}
-                                                      options:0 error:nil];
-      NSString *str = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] ?: @"{}";
+      NSString *str = [NSString stringWithFormat:@"{\"type\":\"error\",\"log\":%@}", qyJSONString(exception.toString ?: @"unknown")];
       [weakSelf emitAction:@"log" data:str];
     };
 
