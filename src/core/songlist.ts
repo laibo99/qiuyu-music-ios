@@ -2,6 +2,7 @@ import songlistState, { type TagInfo, type ListDetailInfo, type ListInfo } from 
 import songlistActions from '@/store/songlist/action'
 import { deduplicationList, toNewMusicInfo } from '@/utils'
 import musicSdk from '@/utils/musicSdk'
+import { writeDiagnosticLog } from '@/utils/nativeModules/utils'
 
 
 interface DetailPageCache { data: ListDetailInfo, sourcePage: number }
@@ -77,9 +78,14 @@ export const getList = async(source: LX.OnlineSource, tabId: string, sortId: str
     else return listCache
   }
 
+  writeDiagnosticLog(`SONGLIST REQ source=${source} sort=${sortId} tag=${tabId} page=${page}`)
   return musicSdk[source]?.songList.getList(sortId, tabId, page).then((result: ListInfo) => {
+    writeDiagnosticLog(`SONGLIST OK source=${source} count=${result.list?.length}`)
     cache.set(pageKey, result)
     return result
+  }).catch((err: any) => {
+    writeDiagnosticLog(`SONGLIST FAIL source=${source} sort=${sortId} tag=${tabId} page=${page} :: ${err?.message || err}`)
+    throw err
     // if (pageKey != listInfo.key) return
     // setList(result, tabId, sortId, page)
   })

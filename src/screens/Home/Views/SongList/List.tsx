@@ -1,12 +1,29 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import Songlist, { type SonglistProps, type SonglistType } from './components/Songlist'
 import { clearList, getList, setList, setListInfo } from '@/core/songlist'
+import { readDiagnosticLog, writeDiagnosticLog } from '@/utils/nativeModules/utils'
+import { tipDialog } from '@/utils/tools'
 import songlistState from '@/store/songlist/state'
 import { type Source } from '@/store/songlist/state'
 
 
 export interface ListType {
   loadList: (source: Source, sortId: string, tagId: string) => void
+}
+
+
+let diagShown = false
+const showDiagOnce = async() => {
+  if (diagShown) return
+  diagShown = true
+  try {
+    const text = await readDiagnosticLog()
+    void tipDialog({
+      title: '歌单加载失败 · 诊断日志（请截图发我）',
+      message: text.length > 2000 ? text.slice(-2000) : text,
+      btnText: '关闭',
+    })
+  } catch {}
 }
 
 export default forwardRef<ListType, {}>((props, ref) => {
@@ -31,9 +48,11 @@ export default forwardRef<ListType, {}>((props, ref) => {
             listRef.current?.setList(result.list)
             listRef.current?.setStatus(songlistState.listInfo.maxPage <= page ? 'end' : 'idle')
           })
-        }).catch(() => {
+        }).catch((err: any) => {
+          writeDiagnosticLog(`SONGLIST LOAD ERROR ${err?.message || err}`)
           if (songlistState.listInfo.list.length && page == 1) clearList()
           listRef.current?.setStatus('error')
+          void showDiagOnce()
         })
       }
     },

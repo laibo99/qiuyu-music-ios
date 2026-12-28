@@ -184,7 +184,11 @@ const fetchData = (url, { timeout = 15000, ...options }) => {
       }).then(resp => (options.binary ? resp.blob() : resp.text()).then(text => {
         // console.log(options, headers, text)
         return {
-          headers: resp.headers.map,
+          headers: (() => {
+            const h = {}
+            resp.headers?.forEach?.((v, k) => { h[k] = v })
+            return h
+          })(),
           body: text,
           statusCode: resp.status,
           statusMessage: resp.statusText,
@@ -192,7 +196,10 @@ const fetchData = (url, { timeout = 15000, ...options }) => {
           ok: resp.ok,
         }
       })).then(resp => {
-        if (!resp.ok) writeDiagnosticLog(`FETCH HTTP ${resp.statusCode} ${url}`)
+        if (!resp.ok) writeDiagnosticLog(`FETCH HTTP ${resp.statusCode} ${url} :: ${String(resp.body).slice(0, 200)}`)
+        if (url.includes('getRcmPlayList') || url.includes('getTagPlayList') || url.includes('getList')) {
+          writeDiagnosticLog(`FETCH OK ${resp.statusCode} ${url} len=${String(resp.body).length} head=${String(resp.body).slice(0, 160)}`)
+        }
         if (options.binary) {
           return blobToBuffer(resp.body).then(buffer => {
             resp.body = buffer

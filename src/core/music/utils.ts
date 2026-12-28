@@ -1,4 +1,5 @@
 import musicSdk, { findMusic } from '@/utils/musicSdk'
+import { writeDiagnosticLog } from '@/utils/nativeModules/utils'
 import {
   // getOtherSource as getOtherSourceFromStore,
   // saveOtherSource as saveOtherSourceFromStore,
@@ -271,10 +272,12 @@ export const getOnlineOtherSourceMusicUrl = async({ musicInfos, quality, onToggl
   // retryedSource.includes(musicInfo.source)
   // eslint-disable-next-line @typescript-eslint/promise-function-async
   return reqPromise.then(({ url, type }: { url: string, type: LX.Quality }) => {
+    writeDiagnosticLog(`MUSICURL OK ${musicInfo.source} ${musicInfo.name} q=${type} url=${String(url).slice(0, 200)}`)
     return { musicInfo, url, quality: type, isFromCache: false }
     // eslint-disable-next-line @typescript-eslint/promise-function-async
   }).catch((err: any) => {
     if (err.message == requestMsg.tooManyRequests) throw err
+    writeDiagnosticLog(`MUSICURL FAIL ${musicInfo.source} ${musicInfo.name} q=${itemQuality} :: ${err?.message || err}`)
     console.log(err)
     return getOnlineOtherSourceMusicUrl({ musicInfos, quality, onToggleSource, isRefresh, retryedSource })
   })
