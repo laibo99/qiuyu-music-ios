@@ -64,6 +64,14 @@ export const onScreenStateChange = (handler: (state: 'ON' | 'OFF') => void): () 
   }
 }
 
+export const writeDiagnosticLog = (line: string) => {
+  UtilsModule.writeDiagnosticLog?.(line)
+}
+
+export const readDiagnosticLog = async(): Promise<string> => {
+  return UtilsModule.readDiagnosticLog ? UtilsModule.readDiagnosticLog() : '(unavailable)'
+}
+
 export const getStatusBarHeight = async(): Promise<number> => {
   return UtilsModule.getStatusBarHeight ? UtilsModule.getStatusBarHeight() : 20
 }

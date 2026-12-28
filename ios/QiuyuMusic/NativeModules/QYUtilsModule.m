@@ -84,6 +84,33 @@ RCT_EXPORT_METHOD(getStatusBarHeight:(RCTPromiseResolveBlock)resolve rejecter:(R
   resolve(@(h));
 }
 
+
+RCT_EXPORT_METHOD(writeDiagnosticLog:(NSString *)line) {
+  static NSString *logPath = nil;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    logPath = [docs stringByAppendingPathComponent:@"qiuyu-diag.log"];
+  });
+  NSString *full = [NSString stringWithFormat:@"[%@] %@
+", [NSDate date].description, line ?: @""];
+  NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];
+  if (fh) { [fh seekToEndOfFile]; [fh writeData:[full dataUsingEncoding:NSUTF8StringEncoding]]; [fh closeFile]; }
+  else { [full writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil]; }
+}
+
+RCT_EXPORT_METHOD(readDiagnosticLog:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+  NSMutableString *all = [NSMutableString string];
+  for (NSString *name in @[@"qiuyu-userapi.log", @"qiuyu-diag.log"]) {
+    NSString *p = [docs stringByAppendingPathComponent:name];
+    NSString *c = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil];
+    if (c.length) { [all appendFormat:@"=== %@ ===
+%@", name, c]; }
+  }
+  resolve(all.length ? all : @"(empty)");
+}
+
 RCT_EXPORT_METHOD(getWindowSize:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   // JS 侧 windowSizeTools.getWindowSize 会再除以 Dimensions.scale，
   // 与 Android 一致返回物理像素，避免 iOS 尺寸被二次缩小

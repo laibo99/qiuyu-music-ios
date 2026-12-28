@@ -3,6 +3,7 @@
 import BackgroundTimer from 'react-native-background-timer'
 import { requestMsg } from './message'
 import { bHh } from './musicSdk/options'
+import { writeDiagnosticLog } from './nativeModules/utils'
 import { deflateRaw } from 'pako'
 
 const defaultHeaders = {
@@ -191,6 +192,7 @@ const fetchData = (url, { timeout = 15000, ...options }) => {
           ok: resp.ok,
         }
       })).then(resp => {
+        if (!resp.ok) writeDiagnosticLog(`FETCH HTTP ${resp.statusCode} ${url}`)
         if (options.binary) {
           return blobToBuffer(resp.body).then(buffer => {
             resp.body = buffer
@@ -203,7 +205,7 @@ const fetchData = (url, { timeout = 15000, ...options }) => {
           return resp
         }
       }).catch(err => {
-        // console.log(err, err.code, err.message)
+        writeDiagnosticLog(`FETCH FAIL ${options.method?.toUpperCase() || 'GET'} ${url} :: ${err.message}`)
         return Promise.reject(err)
       }).finally(() => {
         if (id == null) return

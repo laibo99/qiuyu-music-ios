@@ -128,7 +128,7 @@ static NSString *qyJSONString(NSString *str) {
   static dispatch_once_t onceToken;
   dispatch_once(&onceToken, ^{
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-    logPath = [docs stringByAppendingPathComponent:@"qiuyu-userapi.log"];
+    logPath = [docs stringByAppendingPathComponent:@"qiuyu-diag.log"];
   });
   NSString *full = [NSString stringWithFormat:@"[%@] %@\n", [NSDate date].description, line];
   NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];

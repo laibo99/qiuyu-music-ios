@@ -2,7 +2,8 @@ import { memo } from 'react'
 import { View, TouchableOpacity } from 'react-native'
 
 import Section from '../components/Section'
-import { createStyle, openUrl } from '@/utils/tools'
+import { createStyle, openUrl, tipDialog } from '@/utils/tools'
+import { readDiagnosticLog } from '@/utils/nativeModules/utils'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
@@ -25,6 +26,16 @@ export default memo(() => {
   }
   const openPartPage = () => {
     void openUrl('https://github.com/lyswhut/lx-music-desktop#%E9%A1%B9%E7%9B%AE%E5%8D%8F%E8%AE%AE')
+  }
+
+  const showDiagnosticLog = () => {
+    void readDiagnosticLog().then(text => {
+      void tipDialog({
+        title: '诊断日志（请截图发我）',
+        message: text.length > 2500 ? text.slice(-2500) : text,
+        btnText: '关闭',
+      })
+    })
   }
 
   const textLinkStyle = {
@@ -76,6 +87,11 @@ export default memo(() => {
         <Text style={styles.text}>，协议的在线版本在</Text>
         <TouchableOpacity onPress={openPartPage}><Text style={textLinkStyle}>这里</Text></TouchableOpacity>
         <Text style={styles.text}>。</Text>
+      </View>
+      <View style={styles.part}>
+        <TouchableOpacity onPress={showDiagnosticLog}>
+          <Text style={textLinkStyle}>查看诊断日志（歌单 / 音源排障）</Text>
+        </TouchableOpacity>
       </View>
       <View style={styles.part}>
         <Text style={styles.text}>By: </Text>
