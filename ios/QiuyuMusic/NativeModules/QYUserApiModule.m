@@ -130,8 +130,7 @@ static NSString *qyJSONString(NSString *str) {
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
     logPath = [docs stringByAppendingPathComponent:@"qiuyu-userapi.log"];
   });
-  NSString *full = [NSString stringWithFormat:@"[%@] %@
-", [NSDate date].description, line];
+  NSString *full = [NSString stringWithFormat:@"[%@] %@\n", [NSDate date].description, line];
   NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];
   if (fh) { [fh seekToEndOfFile]; [fh writeData:[full dataUsingEncoding:NSUTF8StringEncoding]]; [fh closeFile]; }
   else { [full writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil]; }
