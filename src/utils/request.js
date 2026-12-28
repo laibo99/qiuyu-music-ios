@@ -4,6 +4,7 @@ import BackgroundTimer from 'react-native-background-timer'
 import { requestMsg } from './message'
 import { bHh } from './musicSdk/options'
 import { writeDiagnosticLog } from './nativeModules/utils'
+import { Platform } from 'react-native'
 import { deflateRaw } from 'pako'
 
 const defaultHeaders = {
@@ -168,6 +169,10 @@ const blobToBuffer = (blob) => {
 }
 
 const fetchData = (url, { timeout = 15000, ...options }) => {
+  // 秋雨音乐 iOS：iOS 27 ATS 对明文 HTTP 拦截更严格，内置接口统一升级 HTTPS（已验证各域名均支持）
+  if (Platform.OS === 'ios' && typeof url === 'string' && url.startsWith('http://')) {
+    url = 'https://' + url.slice(7)
+  }
   console.log('---start---', url)
 
   const controller = new global.AbortController()
