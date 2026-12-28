@@ -4,6 +4,8 @@
 #import <Security/Security.h>
 #import <UIKit/UIKit.h>
 
+static NSString *qySafeStr(id value);
+
 @interface QYUserApiModule ()
 @property (nonatomic, strong) JSContext *context;
 @property (nonatomic, copy) NSString *secretKey;
@@ -119,6 +121,20 @@ static NSString *qyJSONString(NSString *str) {
 
 - (NSString *)jsonString:(NSString *)str {
   return qyJSONString(qySafeStr(str));
+}
+
+- (void)qyLog:(NSString *)line {
+  static NSString *logPath = nil;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    logPath = [docs stringByAppendingPathComponent:@"qiuyu-userapi.log"];
+  });
+  NSString *full = [NSString stringWithFormat:@"[%@] %@
+", [NSDate date].description, line];
+  NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];
+  if (fh) { [fh seekToEndOfFile]; [fh writeData:[full dataUsingEncoding:NSUTF8StringEncoding]]; [fh closeFile]; }
+  else { [full writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil]; }
 }
 
 - (void)emitAction:(NSString *)action data:(NSString *)data {
@@ -266,7 +282,10 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
           req.HTTPBody = [NSJSONSerialization dataWithJSONObject:body options:0 error:nil];
         }
       }
+      [weakSelf qyLog:[NSString stringWithFormat:@"HTTP REQ %@ %@ body=%lu", req.HTTPMethod, urlStr, (unsigned long)req.HTTPBody.length]];
       NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSHTTPURLResponse *hr = [response isKindOfClass:[NSHTTPURLResponse class]] ? (NSHTTPURLResponse *)response : nil;
+        [weakSelf qyLog:[NSString stringWithFormat:@"HTTP RESP %@ status=%ld len=%lu err=%@", urlStr, (long)(hr ? hr.statusCode : 0), (unsigned long)data.length, error.localizedDescription ?: @""]];
         NSString *payload;
         if (error) {
           payload = [NSString stringWithFormat:@"{\"requestKey\":%@,\"error\":%@}", qyJSONString(reqKey), qyJSONString(error.localizedDescription ?: @"request failed")];

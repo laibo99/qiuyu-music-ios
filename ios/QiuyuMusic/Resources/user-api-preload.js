@@ -275,7 +275,8 @@ globalThis.lx_setup = (key, id, name, description, version, author, homepage, ra
         handleNativeResponse(data)
         return
       case '__http_response__':
-        handleNativeResponse(JSON.parse(data))
+        // __lx_native__ 已经 JSON.parse 过 data，这里不能再 parse 一次
+        handleNativeResponse(data)
         return
     }
     return 'Unknown action: ' + action
