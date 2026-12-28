@@ -92,8 +92,7 @@ RCT_EXPORT_METHOD(writeDiagnosticLog:(NSString *)line) {
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
     logPath = [docs stringByAppendingPathComponent:@"qiuyu-diag.log"];
   });
-  NSString *full = [NSString stringWithFormat:@"[%@] %@
-", [NSDate date].description, line ?: @""];
+  NSString *full = [NSString stringWithFormat:@"[%@] %@\n", [NSDate date].description, line ?: @""];
   NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];
   if (fh) { [fh seekToEndOfFile]; [fh writeData:[full dataUsingEncoding:NSUTF8StringEncoding]]; [fh closeFile]; }
   else { [full writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil]; }
@@ -105,8 +104,7 @@ RCT_EXPORT_METHOD(readDiagnosticLog:(RCTPromiseResolveBlock)resolve rejecter:(RC
   for (NSString *name in @[@"qiuyu-userapi.log", @"qiuyu-diag.log"]) {
     NSString *p = [docs stringByAppendingPathComponent:name];
     NSString *c = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil];
-    if (c.length) { [all appendFormat:@"=== %@ ===
-%@", name, c]; }
+    if (c.length) { [all appendFormat:@"=== %@ ===\n%@", name, c]; }
   }
   resolve(all.length ? all : @"(empty)");
 }
