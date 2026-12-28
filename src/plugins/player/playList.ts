@@ -48,11 +48,10 @@ const buildTracks = (musicInfo: LX.Player.PlayMusic, url?: LX.Player.Track['url'
   const album = mInfo.album || undefined
   const artwork = isShowNotificationImage && mInfo.pic && httpRxp.test(mInfo.pic) ? mInfo.pic : undefined
   const lyric = getCurrentFullLyric(mInfo.id)
-  // 秋雨音乐 iOS：iOS 27 ATS 会拦截 AVFoundation 播放的 http 音频/图片，
-  // 统一升级为 https（音源 CDN 均支持 https），避免播放失败后自动跳下一首形成循环
-  const toIosHttps = (u: any) => Platform.OS === 'ios' && typeof u === 'string' && u.startsWith('http://') ? 'https://' + u.slice(7) : u
-  const playUrl = toIosHttps(url)
-  const playArtwork = toIosHttps(artwork)
+  // 秋雨音乐 iOS：保留音源返回的原始音频地址，由 Info.plist 的
+  // NSAllowsArbitraryLoadsForMedia + NSExceptionDomains 放行（部分 CDN 仅支持 HTTP，强改 HTTPS 会失败）
+  const playUrl = url
+  const playArtwork = artwork
   if (playUrl) {
     writeDiagnosticLog(`PLAY TRACK ${mInfo.name} url=${String(playUrl).slice(0, 220)}`)
     track.push({

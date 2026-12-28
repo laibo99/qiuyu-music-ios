@@ -5,6 +5,7 @@ import TrackPlayer, { State as TPState, Event as TPEvent } from 'react-native-tr
 import { isTempId, isEmpty } from './utils'
 // import { play as lrcPlay, pause as lrcPause } from '@/core/lyric'
 import { exitApp } from '@/core/common'
+import { writeDiagnosticLog } from '@/utils/nativeModules/utils'
 import { getCurrentTrackId } from './playList'
 import { pause, play, playNext, playPrev } from '@/core/player/player'
 
@@ -68,6 +69,7 @@ const registerPlaybackService = async() => {
 
   TrackPlayer.addEventListener(TPEvent.PlaybackError, async(err: any) => {
     console.log('playback-error', err)
+    writeDiagnosticLog(`PLAYBACK ERROR ${JSON.stringify(err)}`)
     global.app_event.error()
     global.app_event.playerError()
   })
@@ -77,6 +79,7 @@ const registerPlaybackService = async() => {
   })
 
   TrackPlayer.addEventListener(TPEvent.PlaybackState, async info => {
+    writeDiagnosticLog(`PLAYBACK STATE ${info.state}`)
     if (global.lx.gettingUrlId || isTempId()) return
     // let currentIsPlaying = false
 

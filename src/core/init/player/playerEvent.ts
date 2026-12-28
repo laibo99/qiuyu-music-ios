@@ -1,7 +1,8 @@
 import { playNext, setMusicUrl } from '@/core/player/player'
 import { setStatusText } from '@/core/player/playStatus'
 import { getPosition, isEmpty, setStop } from '@/plugins/player'
-import { isActive } from '@/utils/tools'
+import { isActive, tipDialog } from '@/utils/tools'
+import { readDiagnosticLog, writeDiagnosticLog } from '@/utils/nativeModules/utils'
 import BackgroundTimer from 'react-native-background-timer'
 import playerState from '@/store/player/state'
 import { setNowPlayTime } from '@/core/player/progress'
@@ -86,8 +87,21 @@ export default () => {
     setStatusText(global.i18n.t('player__buffering'))
   }
 
+  let showedErrorDiag = false
+  const showErrorDiag = () => {
+    if (showedErrorDiag) return
+    showedErrorDiag = true
+    void readDiagnosticLog().then(text => {
+      void tipDialog({
+        title: '播放失败 · 诊断日志（请截图发我）',
+        message: text.length > 2500 ? text.slice(-2500) : text,
+        btnText: '关闭',
+      })
+    })
+  }
   const handleError = () => {
     if (!playerState.musicInfo.id) return
+    writeDiagnosticLog(`PLAYER ERROR name=${playerState.musicInfo.name} retry=${retryNum}`)
     clearLoadingTimeout()
     if (global.lx.isPlayedStop) return
     if (playerState.playMusicInfo.musicInfo && retryNum < 2) { // 若音频URL无效则尝试刷新2次URL
@@ -108,6 +122,7 @@ export default () => {
     if (isActive()) {
       setStatusText(global.i18n.t('player__error'))
       setTimeout(addDelayNextTimeout)
+      showErrorDiag()
     } else {
       console.warn('error skip to next')
       void playNext(true)
