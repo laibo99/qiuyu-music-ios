@@ -138,8 +138,7 @@ static NSString *qyJSONString(NSString *str) {
       NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
       logPath = [docs stringByAppendingPathComponent:@"qiuyu-userapi.log"];
     });
-    NSString *line = [NSString stringWithFormat:@"[%@] %@ %@
-",
+    NSString *line = [NSString stringWithFormat:@"[%@] %@ %@\n",
                       [NSDate date].description, act, [dat substringToIndex:MIN(dat.length, 600)]];
     NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];
     if (fh) {
@@ -235,7 +234,7 @@ RCT_EXPORT_METHOD(loadScript:(NSDictionary *)info) {
       [weakSelf emitAction:@"log" data:str];
     };
 
-    [ctx evaluateScript:@"if(!globalThis.performance) globalThis.performance={now:function(){return Date.now();}}; "];
+    [ctx evaluateScript:@"if(!globalThis.performance) globalThis.performance={now:function(){return Date.now();}}; if(typeof globalThis.atob=='undefined'){globalThis.atob=function(s){var c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=',o='';s=String(s).replace(/=+$/,'');for(var bc=0,bs=0,b,i=0;b=s.charAt(i++);~b&&(bs=bc%4?bs*64+b:b,bc++%4)?o+=String.fromCharCode(255&bs>>(-2*bc&6)):0){b=c.indexOf(b);}return o;};} "];
     NSString *preloadPath = [[NSBundle mainBundle] pathForResource:@"user-api-preload" ofType:@"js"];
     NSString *preload = preloadPath ? [NSString stringWithContentsOfFile:preloadPath encoding:NSUTF8StringEncoding error:nil] : nil;
     @try {
