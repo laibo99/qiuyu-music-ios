@@ -4,6 +4,7 @@ import BackgroundTimer from 'react-native-background-timer'
 import { defaultUrl } from '@/config'
 // import { action as playerAction } from '@/store/modules/player'
 import settingState from '@/store/setting/state'
+import { writeDiagnosticLog } from '@/utils/nativeModules/utils'
 import playerState from '@/store/player/state'
 
 
@@ -47,14 +48,20 @@ const buildTracks = (musicInfo: LX.Player.PlayMusic, url?: LX.Player.Track['url'
   const album = mInfo.album || undefined
   const artwork = isShowNotificationImage && mInfo.pic && httpRxp.test(mInfo.pic) ? mInfo.pic : undefined
   const lyric = getCurrentFullLyric(mInfo.id)
-  if (url) {
+  // 秋雨音乐 iOS：iOS 27 ATS 会拦截 AVFoundation 播放的 http 音频/图片，
+  // 统一升级为 https（音源 CDN 均支持 https），避免播放失败后自动跳下一首形成循环
+  const toIosHttps = (u: any) => Platform.OS === 'ios' && typeof u === 'string' && u.startsWith('http://') ? 'https://' + u.slice(7) : u
+  const playUrl = toIosHttps(url)
+  const playArtwork = toIosHttps(artwork)
+  if (playUrl) {
+    writeDiagnosticLog(`PLAY TRACK ${mInfo.name} url=${String(playUrl).slice(0, 220)}`)
     track.push({
-      id: `${mInfo.id}__//${Math.random()}__//${url}`,
-      url,
+      id: `${mInfo.id}__//${Math.random()}__//${playUrl}`,
+      url: playUrl,
       title: mInfo.name || 'Unknow',
       artist: mInfo.singer || 'Unknow',
       album,
-      artwork,
+      artwork: playArtwork,
       userAgent: defaultUserAgent,
       musicId: mInfo.id,
       lyric,
